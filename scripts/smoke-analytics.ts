@@ -1,0 +1,17 @@
+import fs from "fs";
+import { parseWorkbook } from "../src/lib/parser";
+import { metric, METRICS, oneOffs } from "../src/lib/metrics";
+import { revenueBridge } from "../src/lib/bridge";
+import { buildBase, calibration, scenarioDefaults, breakeven, tornado, monteCarlo, Target } from "../src/lib/scenario";
+import { evaluate } from "../src/lib/calc";
+const buf = fs.readFileSync("public/sample/ABC_Oil_and_Gas_Financial_Statements_FY25_FY26.xlsx");
+const ds = parseWorkbook(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, "ABC.xlsx");
+for (const k of Object.keys(METRICS) as (keyof typeof METRICS)[]) console.log(k.padEnd(18), [4,9].map(p=>metric(ds,k,p).value?.toFixed(3)).join("  "), "|", [3,8].map(p=>metric(ds,k,p).value?.toFixed(3)).join("  "));
+const b = revenueBridge(ds,"FY25","FY26"); console.log(b.start,b.end,b.steps.map(s=>s.name+" "+s.value.toFixed(1)), b.end-b.start, b.steps.reduce((s,x)=>s+x.value,0), b.notes);
+const base = buildBase(ds); console.log(base.inputs, base.gasK); console.log(calibration(ds,base));
+const d = scenarioDefaults(base);
+console.log("BE", ["pat","fcf","fcfAfterDiv","netCashChange"].map(t=>breakeven(base,d,t as Target)?.toFixed(2)));
+console.log(tornado(base,d,"fcf").map(x=>x.label+" "+x.low.toFixed(0)+"/"+x.high.toFixed(0)));
+const mc = monteCarlo(base,d,"fcf",{n:5000,brentVol:0.25,fxVol:0.03,prodVol:0.03,seed:42}); console.log(mc.p10,mc.p50,mc.p90,mc.probNegative);
+console.log(oneOffs(ds));
+console.log(evaluate("(a-b)/abs(b)*100", {a:3706.41,b:4389.96}), evaluate("-2^2 + sum(1,2,3)*-1",{}), evaluate("round(2/3,4)",{}));

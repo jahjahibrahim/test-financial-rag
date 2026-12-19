@@ -1,0 +1,12 @@
+import fs from "fs";
+import * as XLSX from "xlsx";
+import { parseWorkbook } from "../src/lib/parser";
+import { buildAuditWorkbook } from "../src/lib/export";
+const buf = fs.readFileSync("public/sample/ABC_Oil_and_Gas_Financial_Statements_FY25_FY26.xlsx");
+const ds = parseWorkbook(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, "ABC.xlsx");
+const wb = buildAuditWorkbook(ds);
+console.log(wb.SheetNames);
+const c = wb.Sheets["Calculations"];
+for (const a of ["A4","K4","L4","K6","K23","L23","A23"]) console.log(a, c[a]?.f ?? c[a]?.v);
+const src = wb.Sheets["Src Profit and Loss"]; console.log("src K25", src["K25"]?.v, src["A25"]?.v, src["K5"]?.v);
+if (process.argv[2]) fs.writeFileSync(process.argv[2], XLSX.write(wb, { type: "buffer", bookType: "xlsx" }));

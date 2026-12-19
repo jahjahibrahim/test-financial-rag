@@ -1,0 +1,10 @@
+import fs from "fs";
+import { parseWorkbook } from "../src/lib/parser";
+import { runValidation, summarize } from "../src/lib/validate";
+const buf = fs.readFileSync("public/sample/ABC_Oil_and_Gas_Financial_Statements_FY25_FY26.xlsx");
+const ds = parseWorkbook(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, "ABC.xlsx");
+console.log(ds.company, ds.periods.map(p=>p.label).join(","), Object.keys(ds.sheets), ds.flags);
+for (const s of Object.values(ds.sheets)) console.log(s.name, "|", s.title, "|", s.units, "|", s.items.length);
+const r = runValidation(ds);
+console.log(summarize(r));
+for (const x of r.filter(x=>x.status!=="PASS")) console.log(x.status, x.period, x.name, x.lhs, x.rhs, x.diff?.toFixed(3), x.note??"");
